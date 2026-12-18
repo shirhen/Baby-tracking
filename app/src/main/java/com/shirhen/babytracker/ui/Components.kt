@@ -76,23 +76,44 @@ fun Stepper(
     }
 }
 
-/** "14:05 · היום" — tap the time for a time picker, the day for a date picker. */
+/** A minute of slack so "now" on a slow tap is never called the future. */
+private const val FUTURE_SLACK_MS = 60_000L
+
+/** Entries happen in the past: a time that has not come yet cannot be saved. */
+fun isFuture(time: Long, now: Long = System.currentTimeMillis()) = time > now + FUTURE_SLACK_MS
+
+/** "14:05 · היום" — tap the time for a time picker, the day for a date picker. Warns about a future time. */
 @Composable
 fun TimeRow(time: Long, onChange: (Long) -> Unit) {
     val context = LocalContext.current
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("מתי:", style = MaterialTheme.typography.bodyLarge)
-        AssistChip(onClick = { pickTime(context, time, onChange) }, label = { Text(Fmt.time(time), fontSize = 18.sp) })
-        AssistChip(onClick = { pickDate(context, time, onChange) }, label = { Text(Fmt.dayLabel(time)) })
-        AssistChip(onClick = { onChange(System.currentTimeMillis()) }, label = { Text("עכשיו") })
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("מתי:", style = MaterialTheme.typography.bodyLarge)
+            AssistChip(onClick = { pickTime(context, time, onChange) }, label = { Text(Fmt.time(time), fontSize = 18.sp) })
+            AssistChip(onClick = { pickDate(context, time, onChange) }, label = { Text(Fmt.dayLabel(time)) })
+            AssistChip(onClick = { onChange(System.currentTimeMillis()) }, label = { Text("עכשיו") })
+        }
+        if (isFuture(time)) {
+            Text(
+                "השעה הזו עוד לא הגיעה, אז אי אפשר לשמור. בחרו שעה שכבר עברה, או תאריך אחר.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
 
+/**
+ * Keeps the chosen date, unless the time picked has not come yet on that date: then it is the day before.
+ * So 23:00 picked at 00:30 means last night, not tonight.
+ */
 fun pickTime(context: Context, current: Long, onPicked: (Long) -> Unit) {
     val zone = ZoneId.systemDefault()
     val dt = Instant.ofEpochMilli(current).atZone(zone)
     TimePickerDialog(context, { _, h, m ->
-        onPicked(dt.withHour(h).withMinute(m).withSecond(0).toInstant().toEpochMilli())
+        var picked = dt.withHour(h).withMinute(m).withSecond(0).withNano(0)
+        if (isFuture(picked.toInstant().toEpochMilli())) picked = picked.minusDays(1)
+        onPicked(picked.toInstant().toEpochMilli())
     }, dt.hour, dt.minute, true).show()
 }
 

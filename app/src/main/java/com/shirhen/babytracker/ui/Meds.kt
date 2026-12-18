@@ -141,7 +141,7 @@ fun MedGiveDialog(
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = onDismiss) { Text("ביטול") }
                     Spacer(Modifier.width(8.dp))
-                    Button(enabled = selected.isNotEmpty(), onClick = {
+                    Button(enabled = selected.isNotEmpty() && !isFuture(time), onClick = {
                         onSave(active.filter { it.id in selected }.map { m ->
                             Event(type = EventType.MED, time = time, medId = m.id, medName = m.name, note = note.trim())
                         })

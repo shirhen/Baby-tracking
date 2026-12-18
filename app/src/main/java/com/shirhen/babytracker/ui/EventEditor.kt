@@ -193,7 +193,7 @@ fun EventEditorDialog(
                         suggestedSide = suggestedSide,
                         guideHint = guideHint,
                     )
-                    EventType.DIAPER -> DiaperButtons { wet, dirty -> onSave(e.copy(wet = wet, dirty = dirty)) }
+                    EventType.DIAPER -> DiaperButtons { wet, dirty -> if (!isFuture(e.time)) onSave(e.copy(wet = wet, dirty = dirty)) }
                     EventType.PUMP -> PumpFields(e) { e = it }
                     EventType.BATH -> Muted("מקלחת נשמרת עם השעה שנבחרה.")
                     EventType.MED -> IconTitle(com.shirhen.babytracker.R.drawable.ic_med, e.medName ?: "תרופה", tint = Palette.medInk)
@@ -218,7 +218,7 @@ fun EventEditorDialog(
                     TextButton(onClick = onDismiss) { Text("ביטול") }
                     if (e.type != EventType.DIAPER) {
                         Spacer(Modifier.width(8.dp))
-                        Button(onClick = { running = null; onSave(build()) }) { Text("שמירה") }
+                        Button(enabled = !isFuture(e.time), onClick = { running = null; onSave(build()) }) { Text("שמירה") }
                     }
                 }
             }
