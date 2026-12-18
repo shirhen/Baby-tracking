@@ -73,12 +73,14 @@ fun JournalScreen(
     onNew: (EventType) -> Unit,
     onEdit: (Event) -> Unit,
     onQuickSave: (Event) -> Unit,
+    onQuickSaveAll: (List<Event>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val me by Repo.prefs.userName.collectAsState()
     val items = remember(events) { buildItems(events) }
     var text by rememberSaveable { mutableStateOf("") }
-    val parsed = remember(text, now) { QuickParser.parse(text, now) }
+    val batch = remember(text, now) { QuickParser.parseAll(text, now) }
+    val parsed = batch.events.singleOrNull()?.takeIf { batch.unknown.isEmpty() }
 
     Column(modifier = modifier.fillMaxSize().imePadding()) {
         LazyColumn(
@@ -125,9 +127,11 @@ fun JournalScreen(
                 }
             }
 
+            // Several entries are saved only when every part was understood, so nothing is lost silently.
+            val canSend = batch.events.isNotEmpty() && batch.unknown.isEmpty()
             val send = {
-                parsed?.let {
-                    onQuickSave(it)
+                if (canSend) {
+                    if (batch.events.size == 1) onQuickSave(batch.events.first()) else onQuickSaveAll(batch.events)
                     text = ""
                 }
             }
@@ -136,23 +140,42 @@ fun JournalScreen(
                     value = text,
                     onValueChange = { text = it },
                     placeholder = { Text("תמל 90 · רטוב · הנקה 15") },
-                    singleLine = true,
+                    maxLines = 4,
                     shape = RoundedCornerShape(24.dp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { send() }),
                     modifier = Modifier.weight(1f),
                 )
-                FilledIconButton(onClick = { send() }, enabled = parsed != null, modifier = Modifier.padding(start = 8.dp)) {
+                FilledIconButton(onClick = { send() }, enabled = canSend, modifier = Modifier.padding(start = 8.dp)) {
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "רישום")
                 }
             }
             when {
                 parsed != null -> Text(
-                    "יירשם: ${Fmt.title(parsed.type)} · ${Fmt.describe(parsed)} · ${Fmt.time(parsed.time)}",
+                    "יירשם: ${Fmt.title(parsed.type)} · ${Fmt.describe(parsed)} · ${Fmt.dayTime(parsed.time, now)}",
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                batch.events.size > 1 || (batch.events.isNotEmpty() && batch.unknown.isNotEmpty()) -> Column {
+                    Text(
+                        "יירשמו ${batch.events.size}:",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    batch.events.forEach { e ->
+                        Text(
+                            "${Fmt.dayTime(e.time, now)} · ${Fmt.title(e.type)} · ${Fmt.describe(e)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    batch.unknown.forEach { u ->
+                        Text("לא זוהה: $u", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
+                    if (batch.unknown.isNotEmpty()) Muted("צריך לתקן את מה שלא זוהה (לכל רשומה שעה משלה) לפני השליחה.")
+                }
                 text.isNotBlank() -> Muted("לא זוהה. דוגמאות: ${QuickParser.EXAMPLES}")
             }
         }

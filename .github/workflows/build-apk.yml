@@ -36,7 +36,7 @@ jobs:
           if [ -f app/google-services.json ]; then echo "Sync: ON"; else echo "Sync: OFF (no google-services.json)"; fi
 
       - name: Build release APK
-        run: gradle assembleRelease --stacktrace
+        run: gradle testReleaseUnitTest assembleRelease --stacktrace
 
       - name: Name the APK
         run: cp app/build/outputs/apk/release/app-release.apk "BabyTracker-1.0.${{ github.run_number }}.apk"

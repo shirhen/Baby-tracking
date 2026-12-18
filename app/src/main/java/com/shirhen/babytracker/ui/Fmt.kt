@@ -23,6 +23,18 @@ object Fmt {
 
     fun date(day: LocalDate): String = day.format(dmy)
 
+    /** "14:30" today, "אתמול 14:30", otherwise "17.12 14:30". */
+    fun dayTime(ms: Long, now: Long = System.currentTimeMillis()): String {
+        val zone = ZoneId.systemDefault()
+        val d = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
+        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        return when (d) {
+            today -> time(ms)
+            today.minusDays(1) -> "אתמול ${time(ms)}"
+            else -> "${d.format(dm)} ${time(ms)}"
+        }
+    }
+
     fun ago(ms: Long, now: Long = System.currentTimeMillis()): String {
         val min = ((now - ms) / 60_000).toInt()
         return when {

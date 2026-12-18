@@ -171,6 +171,17 @@ private fun AppRoot() {
             if (result == SnackbarResult.ActionPerformed) Repo.delete(e)
         }
     }
+    val quickSaveAll: (List<Event>) -> Unit = { list ->
+        scope.launch {
+            list.forEach { Repo.save(it) }
+            val result = snackbar.showSnackbar(
+                message = "נרשמו ${list.size} רשומות",
+                actionLabel = "ביטול",
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) list.forEach { Repo.delete(it) }
+        }
+    }
     val repeatLast: (EventType) -> Unit = { type ->
         var e = newEvent(type, events)
         if (type == EventType.FEED && (e.feedKind == FeedKind.BREAST || e.feedKind == FeedKind.MIXED)) {
@@ -234,7 +245,7 @@ private fun AppRoot() {
                         onCheckIn = { e -> checkIn = CheckIn(e) },
                         modifier = m,
                     )
-                    Tab.JOURNAL -> JournalScreen(events, guide, now, startNew, startEdit, quickSave, m)
+                    Tab.JOURNAL -> JournalScreen(events, guide, now, startNew, startEdit, quickSave, quickSaveAll, m)
                     Tab.DATA -> HistoryScreen(events, weights, profile, now, startEdit, m)
                     else -> SettingsScreen(profile, weights, meds, events, onEditMed = { editMed = EditMed(it) }, modifier = m)
                 }
