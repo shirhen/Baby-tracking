@@ -89,7 +89,8 @@ object Repo {
 
     // ---- Developmental milestones ----
 
-    suspend fun markMilestone(id: String, day: java.time.LocalDate) = saveMark(MilestoneMark(id, day.toEpochDay()))
+    /** Marks a skill as seen; the date is optional (0 = no date). */
+    suspend fun markMilestone(id: String, day: java.time.LocalDate?) = saveMark(MilestoneMark(id, day?.toEpochDay() ?: 0))
     suspend fun unmarkMilestone(id: String) = saveMark(MilestoneMark(id, 0, deleted = true))
 
     private suspend fun saveMark(m: MilestoneMark) {
