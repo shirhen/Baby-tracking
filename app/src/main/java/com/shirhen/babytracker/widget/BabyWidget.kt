@@ -76,6 +76,7 @@ import java.time.LocalDate
 object WidgetRefresher {
     suspend fun refresh(context: Context) {
         runCatching { BabyWidget().updateAll(context) }
+        runCatching { LeapWidget().updateAll(context) }
     }
 }
 

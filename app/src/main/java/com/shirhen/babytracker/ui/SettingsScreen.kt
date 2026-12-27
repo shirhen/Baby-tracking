@@ -277,8 +277,9 @@ private fun TrackersCard() {
         Tracker.entries.forEach { t ->
             val on = t !in hidden
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                val (bg, ink) = t.type?.let { Palette.light(it) to Palette.inkOf(it) } ?: (Palette.neutral to Palette.neutralInk)
-                IconBadge(t.type?.let { AppIcons.of(it) } ?: R.drawable.ic_weight, bg, ink, size = 36.dp, iconSize = 19.dp)
+                val (bg, ink) = t.type?.let { Palette.light(it) to Palette.inkOf(it) }
+                    ?: if (t == Tracker.LEAPS) (Palette.pump to Palette.pumpInk) else (Palette.neutral to Palette.neutralInk)
+                IconBadge(t.type?.let { AppIcons.of(it) } ?: Tracker.iconOf(t), bg, ink, size = 36.dp, iconSize = 19.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(t.title)

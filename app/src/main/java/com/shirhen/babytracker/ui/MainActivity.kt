@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleOpen(intent)
         setContent { AppRoot() }
         // Pattern alerts and medication reminders need permission to notify (Android 13+). Ask once.
         val prefs = Repo.prefs
@@ -70,6 +71,25 @@ class MainActivity : ComponentActivity() {
             prefs.askedNotificationPermission = true
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handleOpen(intent)
+    }
+
+    /** The leaps widget opens the app on the leaps page. */
+    private fun handleOpen(intent: android.content.Intent?) {
+        if (intent?.getStringExtra(EXTRA_OPEN) == OPEN_LEAPS) {
+            openRequest.value = OPEN_LEAPS
+            intent.removeExtra(EXTRA_OPEN)
+        }
+    }
+
+    companion object {
+        const val EXTRA_OPEN = "open"
+        const val OPEN_LEAPS = "leaps"
+        val openRequest = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     }
 
     override fun onResume() {
@@ -109,6 +129,18 @@ private fun AppRoot() {
     val nightAuto by Repo.prefs.nightAuto.collectAsState()
 
     var tab by rememberSaveable { mutableIntStateOf(Tab.CLOCK) }
+    var dataView by rememberSaveable { mutableIntStateOf(0) }
+    val openLeaps = {
+        tab = Tab.DATA
+        dataView = 3
+    }
+    val request by MainActivity.openRequest.collectAsState()
+    LaunchedEffect(request) {
+        if (request == MainActivity.OPEN_LEAPS) {
+            openLeaps()
+            MainActivity.openRequest.value = null
+        }
+    }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var editing by remember { mutableStateOf<Editing?>(null) }
     val scope = rememberCoroutineScope()
@@ -243,10 +275,11 @@ private fun AppRoot() {
                             quickSave(Event(type = EventType.MED, time = System.currentTimeMillis(), medId = m.id, medName = m.name))
                         },
                         onCheckIn = { e -> checkIn = CheckIn(e) },
+                        onOpenLeaps = openLeaps,
                         modifier = m,
                     )
                     Tab.JOURNAL -> JournalScreen(events, guide, now, startNew, startEdit, quickSave, quickSaveAll, m)
-                    Tab.DATA -> HistoryScreen(events, weights, profile, now, startEdit, m)
+                    Tab.DATA -> HistoryScreen(events, weights, profile, now, startEdit, dataView, { dataView = it }, m)
                     else -> SettingsScreen(profile, weights, meds, events, onEditMed = { editMed = EditMed(it) }, modifier = m)
                 }
             }

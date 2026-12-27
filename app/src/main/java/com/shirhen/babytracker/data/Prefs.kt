@@ -116,7 +116,18 @@ class Prefs(context: Context) {
         _lastBackupAt.value = now
     }
 
+    private val _leapBasis = MutableStateFlow(
+        runCatching { Leaps.Basis.valueOf(sp.getString(KEY_LEAP_BASIS, null)!!) }.getOrDefault(Leaps.Basis.DUE),
+    )
+    /** Which date the growth-leap weeks count from. The Wonder Weeks counts from the due date. */
+    val leapBasis: StateFlow<Leaps.Basis> = _leapBasis
+    fun setLeapBasis(b: Leaps.Basis) {
+        sp.edit().putString(KEY_LEAP_BASIS, b.name).apply()
+        _leapBasis.value = b
+    }
+
     private companion object {
+        const val KEY_LEAP_BASIS = "leap_basis"
         const val KEY_HIDDEN = "hidden_trackers"
         const val KEY_NIGHT_BUTTONS = "night_buttons"
         const val KEY_ROLE = "cached_role"

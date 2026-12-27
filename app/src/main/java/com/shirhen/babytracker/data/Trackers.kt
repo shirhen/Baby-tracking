@@ -9,6 +9,7 @@ enum class Tracker(val title: String, val type: EventType?) {
     BATH("מקלחות", EventType.BATH),
     WEIGHT("משקל", null),
     CHECKIN("איך היה היום", EventType.CHECKIN),
+    LEAPS("קפיצות גדילה", null),
     ;
 
     /** Feeding drives the clock, the guide and the widget header, so it cannot be hidden. */
@@ -16,6 +17,13 @@ enum class Tracker(val title: String, val type: EventType?) {
 
     companion object {
         fun of(type: EventType): Tracker = entries.first { it.type == type }
+
+        @androidx.annotation.DrawableRes
+        fun iconOf(t: Tracker): Int = when (t) {
+            WEIGHT -> com.shirhen.babytracker.R.drawable.ic_weight
+            LEAPS -> com.shirhen.babytracker.R.drawable.ic_leap
+            else -> 0
+        }
     }
 }
 

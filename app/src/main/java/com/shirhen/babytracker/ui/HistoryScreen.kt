@@ -55,12 +55,19 @@ fun HistoryScreen(
     profile: BabyProfile?,
     now: Long,
     onEdit: (Event) -> Unit,
+    selectedView: Int,
+    onView: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var view by rememberSaveable { mutableIntStateOf(0) }
     val hidden by com.shirhen.babytracker.data.Repo.prefs.hiddenTrackers.collectAsState()
     val showWeight = com.shirhen.babytracker.data.Tracker.WEIGHT !in hidden
-    if (!showWeight && view == 2) view = 0
+    val showLeaps = com.shirhen.babytracker.data.Tracker.LEAPS !in hidden
+    // 0 statistics, 1 by day, 2 weight, 3 growth leaps.
+    val view = when {
+        selectedView == 2 && !showWeight -> 0
+        selectedView == 3 && !showLeaps -> 0
+        else -> selectedView
+    }
     val byDay = remember(events) { events.groupBy { it.time.toLocalDate() } }
     val days = remember(byDay) { byDay.keys.sortedDescending() }
     val expanded = remember { mutableStateListOf<LocalDate>() }
@@ -75,9 +82,10 @@ fun HistoryScreen(
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                FilterChip(selected = view == 0, onClick = { view = 0 }, label = { Text("סטטיסטיקה") }, leadingIcon = { AppIcon(R.drawable.ic_nav_stats, size = 18.dp) })
-                FilterChip(selected = view == 1, onClick = { view = 1 }, label = { Text("לפי ימים") }, leadingIcon = { AppIcon(R.drawable.ic_nav_journal, size = 18.dp) })
-                if (showWeight) FilterChip(selected = view == 2, onClick = { view = 2 }, label = { Text("משקל") }, leadingIcon = { AppIcon(R.drawable.ic_weight, size = 18.dp) })
+                FilterChip(selected = view == 0, onClick = { onView(0) }, label = { Text("סטטיסטיקה") }, leadingIcon = { AppIcon(R.drawable.ic_nav_stats, size = 18.dp) })
+                FilterChip(selected = view == 1, onClick = { onView(1) }, label = { Text("לפי ימים") }, leadingIcon = { AppIcon(R.drawable.ic_nav_journal, size = 18.dp) })
+                if (showWeight) FilterChip(selected = view == 2, onClick = { onView(2) }, label = { Text("משקל") }, leadingIcon = { AppIcon(R.drawable.ic_weight, size = 18.dp) })
+                if (showLeaps) FilterChip(selected = view == 3, onClick = { onView(3) }, label = { Text("קפיצות") }, leadingIcon = { AppIcon(R.drawable.ic_leap, size = 18.dp) })
             }
         }
         if (view == 0) {
@@ -86,6 +94,10 @@ fun HistoryScreen(
         }
         if (view == 2) {
             item { WeightSection(weights, profile) }
+            return@LazyColumn
+        }
+        if (view == 3) {
+            item { LeapsSection(profile) }
             return@LazyColumn
         }
         item { BottleChart(byDay) }

@@ -2,5 +2,7 @@
 <resources>
     <string name="app_name">מעקב תינוק</string>
     <string name="widget_name">מעקב תינוק – הזנה מהירה</string>
+    <string name="leap_widget_name">קפיצת גדילה</string>
+    <string name="leap_widget_description">האם ייתכן שעכשיו קפיצת גדילה – לפי הגיל המתוקן ולפי הלידה</string>
     <string name="widget_description">האכלה אחרונה וכפתורי תיעוד מהיר</string>
 </resources>

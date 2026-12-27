@@ -71,6 +71,7 @@ fun HomeScreen(
     onGiveMed: (String?) -> Unit,
     onQuickMed: (Medication) -> Unit,
     onCheckIn: (Event?) -> Unit,
+    onOpenLeaps: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val patternOn by Repo.prefs.patternAlerts.collectAsState()
@@ -148,6 +149,8 @@ fun HomeScreen(
         if (shown(Tracker.MED)) item { MedsCard(meds, events, now, onGive = onGiveMed, onQuick = onQuickMed) }
 
         if (shown(Tracker.CHECKIN)) item { CheckInCard(events, onOpen = onCheckIn) }
+
+        if (shown(Tracker.LEAPS) && profile?.birthEpochDay != null) item { LeapCard(profile, onOpenLeaps) }
 
         item { GuideCard(guide, s24.bottleMl, s24.breastMin, onOpenSettings) }
 
