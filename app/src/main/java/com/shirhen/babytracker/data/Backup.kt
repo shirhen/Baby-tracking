@@ -44,6 +44,9 @@ object Backup {
         root.put("meds", JSONArray().apply {
             Repo.db.meds().allIncludingDeleted().forEach { m -> put(JSONObject(m.toMap()).put("id", m.id)) }
         })
+        root.put("milestones", JSONArray().apply {
+            Repo.db.milestones().allIncludingDeleted().forEach { m -> put(JSONObject(m.toMap()).put("id", m.id)) }
+        })
         root.put("weights", JSONArray().apply {
             Repo.db.weights().allIncludingDeleted().sortedBy { it.time }.forEach { w ->
                 put(JSONObject(w.toMap()).put("id", w.id))
@@ -84,6 +87,13 @@ object Backup {
                 val o = arr.getJSONObject(i)
                 val m = medFromMap(o.getString("id"), o.toMap())
                 if (Repo.mergeRemote(m)) FamilySync.pushMed(m)
+            }
+        }
+        root.optJSONArray("milestones")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val m = com.shirhen.babytracker.sync.milestoneFromMap(o.getString("id"), o.toMap())
+                if (Repo.mergeRemote(m)) FamilySync.pushMilestone(m)
             }
         }
         var profile = false

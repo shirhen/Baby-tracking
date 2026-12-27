@@ -9,7 +9,7 @@ enum class Tracker(val title: String, val type: EventType?) {
     BATH("מקלחות", EventType.BATH),
     WEIGHT("משקל", null),
     CHECKIN("איך היה היום", EventType.CHECKIN),
-    LEAPS("קפיצות גדילה", null),
+    LEAPS("קפיצות והתפתחות", null),
     ;
 
     /** Feeding drives the clock, the guide and the widget header, so it cannot be hidden. */

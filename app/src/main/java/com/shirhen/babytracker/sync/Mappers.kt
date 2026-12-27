@@ -1,6 +1,7 @@
 package com.shirhen.babytracker.sync
 
 import com.shirhen.babytracker.data.BabyProfile
+import com.shirhen.babytracker.data.MilestoneMark
 import com.shirhen.babytracker.data.Event
 import com.shirhen.babytracker.data.EventType
 import com.shirhen.babytracker.data.FeedKind
@@ -132,4 +133,17 @@ fun medFromMap(id: String, m: Map<String, Any?>) = Medication(
     active = m["active"] as? Boolean ?: true,
     updatedAt = m.long("updatedAt"),
     deleted = m.bool("deleted"),
+)
+
+fun MilestoneMark.toMap(): Map<String, Any?> = mapOf(
+    "epochDay" to epochDay,
+    "updatedAt" to updatedAt,
+    "deleted" to deleted,
+)
+
+fun milestoneFromMap(id: String, m: Map<String, Any?>) = MilestoneMark(
+    id = id,
+    epochDay = m.long("epochDay"),
+    updatedAt = m.long("updatedAt"),
+    deleted = m["deleted"] as? Boolean ?: false,
 )

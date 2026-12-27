@@ -106,12 +106,37 @@ private val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
-@Database(entities = [Event::class, Weight::class, BabyProfile::class, Medication::class], version = 3, exportSchema = true)
+private val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS milestones (id TEXT NOT NULL, epochDay INTEGER NOT NULL, " +
+                "updatedAt INTEGER NOT NULL, deleted INTEGER NOT NULL, PRIMARY KEY(id))",
+        )
+    }
+}
+
+@Dao
+interface MilestoneDao {
+    @Query("SELECT * FROM milestones WHERE deleted = 0")
+    fun observeAll(): Flow<List<MilestoneMark>>
+
+    @Query("SELECT * FROM milestones WHERE id = :id")
+    suspend fun byId(id: String): MilestoneMark?
+
+    @Query("SELECT * FROM milestones")
+    suspend fun allIncludingDeleted(): List<MilestoneMark>
+
+    @Upsert
+    suspend fun upsert(m: MilestoneMark)
+}
+
+@Database(entities = [Event::class, Weight::class, BabyProfile::class, Medication::class, MilestoneMark::class], version = 4, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun events(): EventDao
     abstract fun weights(): WeightDao
     abstract fun profile(): ProfileDao
     abstract fun meds(): MedDao
+    abstract fun milestones(): MilestoneDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
@@ -119,7 +144,7 @@ abstract class AppDatabase : RoomDatabase() {
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "baby.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build().also { instance = it }
             }
     }

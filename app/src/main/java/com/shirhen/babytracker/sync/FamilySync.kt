@@ -206,6 +206,12 @@ object FamilySync {
                         if (changed) WidgetRefresher.refresh(Repo.appContext)
                     }
                 }
+                listeners += fam.collection("milestones").addSnapshotListener { snap, _ ->
+                    val changes = snap?.documentChanges.orEmpty()
+                        .filter { it.type != DocumentChange.Type.REMOVED }
+                        .map { milestoneFromMap(it.document.id, it.document.data) }
+                    Repo.scope.launch { changes.forEach { Repo.mergeRemote(it) } }
+                }
                 listeners += fam.collection("meta").document("profile").addSnapshotListener { snap, _ ->
                     val data = snap?.data ?: return@addSnapshotListener
                     Repo.scope.launch {
@@ -243,6 +249,9 @@ object FamilySync {
         family(code).collection("meta").document("profile").get().await().data?.let {
             if (Repo.mergeRemote(profileFromMap(it))) changed = true
         }
+        family(code).collection("milestones").get().await().documents.forEach { d ->
+            Repo.mergeRemote(milestoneFromMap(d.id, d.data ?: return@forEach))
+        }
         Repo.prefs.lastPullAt = startedAt
         if (changed) WidgetRefresher.refresh(Repo.appContext)
     }
@@ -252,6 +261,9 @@ object FamilySync {
     fun pushEvent(e: Event) = write { family(it).collection("events").document(e.id).set(e.toMap()) }
 
     fun pushWeight(w: Weight) = write { family(it).collection("weights").document(w.id).set(w.toMap()) }
+
+    fun pushMilestone(m: com.shirhen.babytracker.data.MilestoneMark) =
+        write { family(it).collection("milestones").document(m.id).set(m.toMap()) }
 
     fun pushMed(m: Medication) = write { family(it).collection("meds").document(m.id).set(m.toMap()) }
 
@@ -272,6 +284,7 @@ object FamilySync {
         Repo.db.events().allIncludingDeleted().forEach { fam.collection("events").document(it.id).set(it.toMap()) }
         Repo.db.weights().allIncludingDeleted().forEach { fam.collection("weights").document(it.id).set(it.toMap()) }
         Repo.db.meds().allIncludingDeleted().forEach { fam.collection("meds").document(it.id).set(it.toMap()) }
+        Repo.db.milestones().allIncludingDeleted().forEach { fam.collection("milestones").document(it.id).set(it.toMap()) }
         Repo.db.profile().get()?.takeIf { it.updatedAt > 0 }?.let {
             // Do not overwrite a newer profile the other parent already saved.
             val remote = fam.collection("meta").document("profile").get().await().data?.let(::profileFromMap)

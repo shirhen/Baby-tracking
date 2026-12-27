@@ -87,6 +87,26 @@ object Repo {
         return false
     }
 
+    // ---- Developmental milestones ----
+
+    suspend fun markMilestone(id: String, day: java.time.LocalDate) = saveMark(MilestoneMark(id, day.toEpochDay()))
+    suspend fun unmarkMilestone(id: String) = saveMark(MilestoneMark(id, 0, deleted = true))
+
+    private suspend fun saveMark(m: MilestoneMark) {
+        val stamped = m.copy(updatedAt = System.currentTimeMillis())
+        db.milestones().upsert(stamped)
+        FamilySync.pushMilestone(stamped)
+    }
+
+    suspend fun mergeRemote(remote: MilestoneMark): Boolean {
+        val local = db.milestones().byId(remote.id)
+        if (local == null || remote.updatedAt > local.updatedAt) {
+            db.milestones().upsert(remote)
+            return true
+        }
+        return false
+    }
+
     // ---- Profile ----
 
     suspend fun saveProfile(profile: BabyProfile) {

@@ -123,3 +123,12 @@ enum class Symptom(val label: String) {
 
 val Event.symptomList: List<Symptom>
     get() = symptoms.orEmpty().split(',').mapNotNull { c -> Symptom.entries.firstOrNull { it.name == c.trim() } }
+
+/** A developmental milestone the family marked as reached, by its id in [Milestones.LIST]. */
+@Entity(tableName = "milestones")
+data class MilestoneMark(
+    @PrimaryKey val id: String,
+    val epochDay: Long = 0,
+    val updatedAt: Long = 0,
+    val deleted: Boolean = false,
+)

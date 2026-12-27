@@ -36,3 +36,30 @@ class LeapsTest {
         assertTrue(Leaps.both(p, d(30, 5))!!.getValue(Leaps.Basis.DUE).inLeap)
     }
 }
+
+class MilestonesTest {
+    private val early = com.shirhen.babytracker.data.BabyProfile(birthEpochDay = LocalDate.of(2026, 3, 1).toEpochDay(), gestWeeks = 36, gestDays = 0)
+    private val term = early.copy(gestWeeks = 39)
+
+    @Test fun correctedOnlyWhenMoreThanThreeWeeksEarly() {
+        val today = LocalDate.of(2026, 6, 1)
+        assertEquals(LocalDate.of(2026, 3, 29), com.shirhen.babytracker.data.Milestones.base(early, today))
+        assertEquals(LocalDate.of(2026, 3, 1), com.shirhen.babytracker.data.Milestones.base(term, today))
+        // From age 2 the actual age is used.
+        assertEquals(LocalDate.of(2026, 3, 1), com.shirhen.babytracker.data.Milestones.base(early, LocalDate.of(2028, 3, 2)))
+    }
+
+    @Test fun statesAndLeaps() {
+        val m = com.shirhen.babytracker.data.Milestones
+        val smile = m.LIST.first { it.id == "smile" }
+        assertEquals(m.State.LATER, m.state(smile, false, 1.0))
+        assertEquals(m.State.NOW, m.state(smile, false, 1.6))
+        assertEquals(m.State.ASK, m.state(smile, false, 2.0))
+        assertEquals(m.State.DONE, m.state(smile, true, 2.5))
+        assertEquals(1, m.leapFor(smile).number)
+        assertEquals(2, m.leapFor(m.LIST.first { it.id == "social" }).number)
+        assertEquals(5, m.leapFor(m.LIST.first { it.id == "sit" }).number)
+        assertEquals(7, m.leapFor(m.LIST.first { it.id == "cup" }).number)
+        assertEquals(27, m.LIST.size)
+    }
+}

@@ -85,7 +85,7 @@ fun HistoryScreen(
                 FilterChip(selected = view == 0, onClick = { onView(0) }, label = { Text("סטטיסטיקה") }, leadingIcon = { AppIcon(R.drawable.ic_nav_stats, size = 18.dp) })
                 FilterChip(selected = view == 1, onClick = { onView(1) }, label = { Text("לפי ימים") }, leadingIcon = { AppIcon(R.drawable.ic_nav_journal, size = 18.dp) })
                 if (showWeight) FilterChip(selected = view == 2, onClick = { onView(2) }, label = { Text("משקל") }, leadingIcon = { AppIcon(R.drawable.ic_weight, size = 18.dp) })
-                if (showLeaps) FilterChip(selected = view == 3, onClick = { onView(3) }, label = { Text("קפיצות") }, leadingIcon = { AppIcon(R.drawable.ic_leap, size = 18.dp) })
+                if (showLeaps) FilterChip(selected = view == 3, onClick = { onView(3) }, label = { Text("התפתחות") }, leadingIcon = { AppIcon(R.drawable.ic_leap, size = 18.dp) })
             }
         }
         if (view == 0) {
@@ -97,7 +97,7 @@ fun HistoryScreen(
             return@LazyColumn
         }
         if (view == 3) {
-            item { LeapsSection(profile) }
+            item { DevelopmentSection(profile) }
             return@LazyColumn
         }
         item { BottleChart(byDay) }
